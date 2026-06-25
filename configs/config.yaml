@@ -1,0 +1,102 @@
+project:
+  name: "Regime-Aware Time Series Forecasting System for Financial Markets"
+  version: "1.0.0"
+  seed: 42
+
+data:
+  raw_dir: "data/raw"
+  processed_dir: "data/processed"
+  cache_dir: "data/cache"
+  price_col: "Adj Close"
+  min_obs: 252
+  end_date: "2025-01-01"
+  assets:
+    - {symbol: "SPY",     name: "S&P 500 ETF",          asset_class: "equity",    start: "2005-01-01"}
+    - {symbol: "QQQ",     name: "Nasdaq 100 ETF",        asset_class: "equity",    start: "2005-01-01"}
+    - {symbol: "IWM",     name: "Russell 2000 ETF",      asset_class: "equity",    start: "2005-01-01"}
+    - {symbol: "TLT",     name: "20+ Year Treasury ETF", asset_class: "bond",      start: "2005-01-01"}
+    - {symbol: "GLD",     name: "Gold ETF",              asset_class: "commodity", start: "2005-01-01"}
+    - {symbol: "^VIX",    name: "CBOE Volatility Index", asset_class: "volatility",start: "2005-01-01"}
+    - {symbol: "BTC-USD", name: "Bitcoin USD",           asset_class: "crypto",    start: "2015-01-01"}
+    - {symbol: "EEM",     name: "Emerging Markets ETF",  asset_class: "equity",    start: "2005-01-01"}
+
+features:
+  returns:
+    windows: [1, 5, 10, 21, 63]
+  volatility:
+    windows: [5, 10, 21, 63]
+    realized_vol_window: 21
+  lag_features:
+    lags: [1, 2, 3, 5, 10]
+  technical:
+    rsi_window: 14
+    macd_fast: 12
+    macd_slow: 26
+    macd_signal: 9
+    bollinger_window: 20
+    bollinger_std: 2.0
+
+regime_detection:
+  n_regimes: 3
+  hmm_n_iter: 100
+  hmm_covariance_type: "full"
+  vol_clustering:
+    low_vol_pct: 33
+    high_vol_pct: 67
+  markov_switching:
+    k_regimes: 3
+    trend: "c"
+    switching_variance: true
+
+modeling:
+  forecast_horizon: 5
+  arima:
+    p_range: [0, 3]
+    d_range: [0, 2]
+    q_range: [0, 3]
+    ic: "aic"
+  garch:
+    p: 1
+    q: 1
+    dist: "t"
+    mean_model: "Constant"
+  lstm:
+    sequence_length: 60
+    hidden_size: 64
+    num_layers: 2
+    dropout: 0.2
+    batch_size: 32
+    epochs: 100
+    learning_rate: 0.001
+    patience: 10
+    device: "cpu"
+  ensemble:
+    method: "stacking"
+    meta_learner: "ridge"
+
+validation:
+  test_size: 0.2
+  walk_forward:
+    initial_train_size: 504
+    step_size: 21
+    min_train_size: 252
+  significance_level: 0.05
+
+monitoring:
+  drift:
+    psi_threshold: 0.2
+    ks_alpha: 0.05
+    window_size: 63
+  retraining:
+    performance_decay_threshold: 0.15
+    min_retraining_interval: 21
+
+results:
+  output_dir: "results"
+  figures_dir: "results/figures"
+  tables_dir:  "results/tables"
+  models_dir:  "results/models"
+
+logging:
+  level: "INFO"
+  format: "%(asctime)s | %(name)s | %(levelname)s | %(message)s"
